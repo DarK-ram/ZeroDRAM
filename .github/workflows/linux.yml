@@ -11,16 +11,29 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 40
       - run: ./build.sh build
+      - run: git worktree add -q ../before dd8341b && cd ../before && ./build.sh build
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy jinja2
+      - name: The new test with the engine before the change (it should fail)
+        continue-on-error: true
+        working-directory: tests
+        run: ZERODRAM_LIBRARY=$PWD/../../before/build/libzerodram.so ZERODRAM_PROGRAM=$PWD/../../before/build/zerodram PYTHONPATH=../python:. python -m unittest test_guest.Models.test_at_once
+      - name: All tests of GGUF files
+        working-directory: tests
+        run: ZERODRAM_LIBRARY=$PWD/../build/libzerodram.so ZERODRAM_PROGRAM=$PWD/../build/zerodram PYTHONPATH=../python:. python -m unittest -v test_guest test_library
       - run: curl -sSfL -o oss.gguf https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf
       - run: |
-          free -m; ulimit -a; cat /proc/sys/vm/max_map_count /proc/sys/vm/overcommit_memory
-          for o in "--memory 8600" "--memory 6000" "--memory 4300"; do
+          free -m; lscpu | grep "Model name"
+          for o in "--memory 8600" "--memory 6000" "--memory 4300" ""; do
             echo "=== $o"
-            timeout 200 ./build/zerodram run oss.gguf --max-tokens 40 --temperature 0 $o "Why is the sky blue? Answer in two sentences." 2>&1 | tail -30 | cut -c1-400
+            timeout 200 ./build/zerodram run oss.gguf --json --max-tokens 60 --temperature 0 $o "Why is the sky blue? Answer in two sentences." 2>&1 | tail -30 | cut -c1-900
           done

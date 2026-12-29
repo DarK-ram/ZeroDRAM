@@ -1,8 +1,5 @@
 // See experts.hpp.
 #include "experts.hpp"
-#include <cstring>
-#include <cstdio>
-#include <cerrno>
 #include <algorithm>
 #include <cstring>
 #include <numeric>
@@ -1051,8 +1048,7 @@ void Store::read(Desk& own) {
                 // In a pause it looks more often whether other programs need memory.
                 work.wait_for(g, std::chrono::milliseconds(!busy && grand() && &own == desk[0].get() ? 250 : 1000));
             }
-        } catch (const std::exception& x) { // no memory
-            fprintf(stderr, "TRACE before the read: %s, %s, id %d\n", x.what(), strerror(errno), id);
+        } catch (...) { // no memory
             failed = true;
             done.notify_all();
             continue;
@@ -1083,10 +1079,7 @@ void Store::read(Desk& own) {
                         holds = bring(id, hold);
                         ok = !test || check(id, p, f.bytes);
                     }
-                } catch (const std::exception& x) {
-                    const int why = errno;
-                    fprintf(stderr, "TRACE read: %s, %s, id %d, to %p of %p + %zu, extent %zu, frame %d of %zu, width %zu\n", x.what(), strerror(why), id, (const void*)p, (void*)buffer.p, buffer.n, extent(id), int(entry[size_t(id)].frame), frame.size(), size_t(width));
-                }
+                } catch (...) {}
                 if (source) source->drop(id);
                 if (!source || own.left) break;
                 if (!ok) source->forget(id); // it has arrived damaged
