@@ -1,0 +1,26 @@
+# Only for a while: a GGUF file could not be read on Linux
+name: linux
+on:
+  push:
+    branches: [linux]
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./build.sh build
+      - run: curl -sSfL -o oss.gguf https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf
+      - run: |
+          free -m; ulimit -a; cat /proc/sys/vm/max_map_count /proc/sys/vm/overcommit_memory
+          for o in "--memory 8600" "--memory 6000" "--memory 4300"; do
+            echo "=== $o"
+            timeout 200 ./build/zerodram run oss.gguf --max-tokens 40 --temperature 0 $o "Why is the sky blue? Answer in two sentences." 2>&1 | tail -30 | cut -c1-400
+          done
