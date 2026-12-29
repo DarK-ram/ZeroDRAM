@@ -136,9 +136,32 @@ HANDLE event() { // every thread waits for its own reads
     return e.h;
 }
 
+// Experiment: how memory is given at the first touch. ZERODRAM_WAY: lazy (as before), eager (all of it when it is mapped), guarded (only pages that
+// have none, one thread after the other), watch (lazy, and after the instruction the registers are compared).
+enum Way { LAZY, EAGER, GUARDED, WATCH };
+Way way() {
+    static const Way w = [] {
+        const char* s = getenv("ZERODRAM_WAY");
+        return !s ? LAZY : !strcmp(s, "eager") ? EAGER : !strcmp(s, "guarded") ? GUARDED : !strcmp(s, "watch") ? WATCH : LAZY;
+    }();
+    return w;
+}
+
+struct Touch {
+    uint64_t time;
+    uint32_t thread;
+    uintptr_t code, at, base, from, to;
+    bool write, again; // again: another thread had given some of these pages memory in the meantime
+};
+Touch touch[4096];
+std::atomic<uint32_t> touches{0}, repeated{0};
+std::mutex giving;
+
 // Gives memory to those pages of our mappings that have none yet. False: there is none, or they do not belong to us.
-bool commit(const void* at, size_t n) {
+bool commit(const void* at, size_t n, uintptr_t code = 0, bool write = false) {
     bool ours = false;
+    std::unique_lock<std::mutex> g(giving, std::defer_lock);
+    if (way() == GUARDED) g.lock();
     for (uintptr_t p = uintptr_t(at), end = p + n; p < end;) {
         MEMORY_BASIC_INFORMATION m;
         if (!VirtualQuery(reinterpret_cast<void*>(p), &m, sizeof m)) return false;
@@ -146,10 +169,14 @@ bool commit(const void* at, size_t n) {
         const bool own = m.Type == MEM_PRIVATE && m.AllocationProtect == MARK;
         if (own && m.State == MEM_RESERVE) {
             const uintptr_t a = std::max(from, p / STEP * STEP), b = std::min(to, (std::min(end, to) + STEP - 1) / STEP * STEP);
+            MEMORY_BASIC_INFORMATION k;
+            const bool again = VirtualQuery(reinterpret_cast<void*>(a), &k, sizeof k) && (k.State != MEM_RESERVE || uintptr_t(k.BaseAddress) + k.RegionSize < b);
             if (!VirtualAlloc(reinterpret_cast<void*>(a), b - a, MEM_COMMIT, PAGE_READWRITE)) {
                 std::fputs("zerodram: there is not enough memory\n", stderr);
                 return false;
             }
+            touch[touches++ % 4096] = {GetTickCount64(), GetCurrentThreadId(), code, uintptr_t(at), uintptr_t(m.AllocationBase), a, b, write, again};
+            repeated += again;
         }
         ours = own; // another thread may have been here in the meantime
         p = to;
@@ -157,12 +184,85 @@ bool commit(const void* at, size_t n) {
     return ours;
 }
 
+// The registers that a program can see, from the state that the system goes on with.
+struct State {
+    uint64_t v[32][8], k[8], r[18];
+    DWORD64 mask;
+};
+void gather(CONTEXT* c, State& s) {
+    memset(&s, 0, sizeof s);
+    s.mask = 0;
+    GetXStateFeaturesMask(c, &s.mask);
+    for (int i = 0; i < 16; i++) memcpy(s.v[i], &c->FltSave.XmmRegisters[i], 16);
+    DWORD n = 0;
+    const auto part = [&](DWORD id) { return s.mask >> id & 1 ? static_cast<const char*>(LocateXStateFeature(c, id, &n)) : nullptr; };
+    if (const char* p = part(2))
+        for (int i = 0; i < 16; i++) memcpy(s.v[i] + 2, p + 16 * i, 16);
+    if (const char* p = part(5)) memcpy(s.k, p, 64);
+    if (const char* p = part(6))
+        for (int i = 0; i < 16; i++) memcpy(s.v[i] + 4, p + 32 * i, 32);
+    if (const char* p = part(7)) memcpy(s.v[16], p, 1024);
+    const DWORD64 r[18] = {c->Rax, c->Rcx, c->Rdx, c->Rbx, c->Rsp, c->Rbp, c->Rsi, c->Rdi, c->R8, c->R9, c->R10, c->R11, c->R12, c->R13, c->R14, c->R15, c->Rip, c->MxCsr};
+    memcpy(s.r, r, sizeof r);
+}
+thread_local State before, after;
+thread_local bool stepping = false;
+std::atomic<int> told{0}, checked{0};
+
 LONG CALLBACK touched(EXCEPTION_POINTERS* e) {
     const EXCEPTION_RECORD& r = *e->ExceptionRecord;
+    if (r.ExceptionCode == EXCEPTION_SINGLE_STEP && stepping) {
+        stepping = false;
+        e->ContextRecord->EFlags &= ~0x100u;
+        gather(e->ContextRecord, after);
+        checked++;
+        bool same = !memcmp(before.v, after.v, sizeof before.v) && !memcmp(before.k, after.k, sizeof before.k) && before.r[17] == after.r[17];
+        for (int i = 0; i < 16; i++) same &= before.r[i] == after.r[i];
+        if (!same && told++ < 12) {
+            char text[3000];
+            int n = snprintf(text, sizeof text, "REGISTERS at %llx, code", (unsigned long long)before.r[16]);
+            for (int i = 0; i < 12; i++) n += snprintf(text + n, sizeof text - size_t(n), " %02x", reinterpret_cast<const uint8_t*>(before.r[16])[i]);
+            n += snprintf(text + n, sizeof text - size_t(n), ", saved %llx then %llx:", (unsigned long long)before.mask, (unsigned long long)after.mask);
+            for (int i = 0; i < 32; i++)
+                for (int j = 0; j < 8 && n < 2700; j++)
+                    if (before.v[i][j] != after.v[i][j]) n += snprintf(text + n, sizeof text - size_t(n), " v%d.%d %llx>%llx", i, j, (unsigned long long)before.v[i][j], (unsigned long long)after.v[i][j]);
+            for (int i = 0; i < 8; i++)
+                if (before.k[i] != after.k[i]) n += snprintf(text + n, sizeof text - size_t(n), " k%d %llx>%llx", i, (unsigned long long)before.k[i], (unsigned long long)after.k[i]);
+            for (int i = 0; i < 18; i++)
+                if (i != 16 && before.r[i] != after.r[i]) n += snprintf(text + n, sizeof text - size_t(n), " r%d %llx>%llx", i, (unsigned long long)before.r[i], (unsigned long long)after.r[i]);
+            fprintf(stderr, "%s\n", text);
+        }
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
     const bool page = r.ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r.NumberParameters > 1 && r.ExceptionInformation[0] < 2;
-    return page && commit(reinterpret_cast<void*>(r.ExceptionInformation[1]), 1) ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_CONTINUE_SEARCH;
+    if (!page) return EXCEPTION_CONTINUE_SEARCH;
+    const bool look = way() == WATCH && !stepping;
+    if (look) gather(e->ContextRecord, before);
+    if (!commit(reinterpret_cast<void*>(r.ExceptionInformation[1]), 1, uintptr_t(e->ContextRecord->Rip), r.ExceptionInformation[0] == 1)) return EXCEPTION_CONTINUE_SEARCH;
+    if (look) {
+        stepping = true;
+        e->ContextRecord->EFlags |= 0x100u;
+    }
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+} // namespace
+
+// The last touches, for a test that has failed.
+extern "C" __declspec(dllexport) void zd_touches(int count) {
+    const uint32_t end = touches, from = end - std::min<uint32_t>({end, uint32_t(count), 4096u});
+    HMODULE own = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&zd_touches), &own);
+    fprintf(stderr, "TOUCHES %u, %u of them again, %d checked, now %llu\n", end, repeated.load(), checked.load(), (unsigned long long)GetTickCount64());
+    for (uint32_t i = from; i < end; i++) {
+        const Touch& t = touch[i % 4096];
+        fprintf(stderr, "TOUCH %llu thread %u code %llx %s %llx+%llx gave +%llx..+%llx%s\n", (unsigned long long)t.time, t.thread,
+                (unsigned long long)(t.code ? 0x180000000 + (t.code - uintptr_t(own)) : 0), t.write ? "writes" : "reads", (unsigned long long)t.base, (unsigned long long)(t.at - t.base),
+                (unsigned long long)(t.from - t.base), (unsigned long long)(t.to - t.base), t.again ? " AGAIN" : "");
+    }
+    fflush(stderr);
 }
 
+namespace {
 struct Start {
     void* const handler = AddVectoredExceptionHandler(1, touched);
 
@@ -539,8 +639,7 @@ int closedir(DIR* d) {
 void* mmap(void* at, size_t n, int allowed, int kind, int f, int64_t from) {
     if (kind & MAP_ANON) {
         void* p = at && kind & MAP_FIXED ? (VirtualFree(at, n, MEM_DECOMMIT) ? at : nullptr) : VirtualAlloc(nullptr, n, MEM_RESERVE, MARK);
-        static const bool eager = getenv("ZERODRAM_EAGER");
-        if (p && eager) p = VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE);
+        if (p && way() == EAGER) p = VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE);
         if (!p) bad();
         return p ? p : MAP_FAILED;
     }
@@ -574,7 +673,7 @@ int madvise(void* p, size_t n, int how) {
             VirtualUnlock(p, n); // pages that are not locked leave the process then
         else if (!VirtualFree(p, n, MEM_DECOMMIT))
             return bad();
-        else if (getenv("ZERODRAM_EAGER"))
+        else if (way() == EAGER)
             VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE);
     }
     return 0;

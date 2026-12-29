@@ -213,6 +213,11 @@ class Tools(unittest.TestCase):
             if p.tobytes() == q.tobytes():
                 return False
             bad = np.argwhere(p != q)
+            if what in ('append', 'run'):
+                try:
+                    zd.core.library().zd_touches(160)
+                except AttributeError:
+                    pass
             print('DIFFERENT', what, p.shape, len(bad), 'numbers, first', bad[0].tolist(), 'rows', sorted({int(v[0]) for v in bad})[:50], 'largest', float(np.abs(p - q).max()), flush=True)
             return True
 

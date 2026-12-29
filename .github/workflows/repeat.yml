@@ -1,4 +1,4 @@
-# Only for a while: which registers survive exceptions?
+# Only for a while: why do results differ on some machines, once in a while?
 name: repeat
 on:
   push:
@@ -13,19 +13,58 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022]
-        turn: [1, 2, 3, 4, 5, 6]
-        exclude: [{os: windows-2022, turn: 3}, {os: windows-2022, turn: 4}, {os: windows-2022, turn: 5}, {os: windows-2022, turn: 6}]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+        turn: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: 1
+      ZERODRAM_STORAGE: 1
+      ZERODRAM_LIBRARY: ${{ github.workspace }}\build\libzerodram.dll
+      ZERODRAM_PROGRAM: ${{ github.workspace }}\build\zerodram.exe
+      PYTHONPATH: ${{ github.workspace }}\tests\windows;${{ github.workspace }}\python
     steps:
+      - shell: bash
+        run: |
+          powershell -c "(Get-CimInstance Win32_Processor).Name" | tee name.txt
+          grep -q -i intel name.txt && echo "INTEL=1" >> "$GITHUB_ENV" || echo "another processor: nothing to do"
       - uses: actions/checkout@v7
+        if: env.INTEL
         with:
           persist-credentials: false
       - uses: msys2/setup-msys2@v2
+        if: env.INTEL
         with:
           msystem: CLANG64
           path-type: inherit
           install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
-      - run: clang++ -std=c++20 -O2 -D_WIN32_WINNT=0x0A00 -static first.cpp -o first.exe && ./first.exe
+      - run: pacman -S --noconfirm --needed mingw-w64-clang-x86_64-llvm-tools || pacman -S --noconfirm --needed mingw-w64-clang-x86_64-llvm
+        if: env.INTEL
+        continue-on-error: true
         shell: msys2 {0}
+      - run: ./build.sh build -g && ./build/zerodram.exe version && clang++ -std=c++20 -O2 -D_WIN32_WINNT=0x0A00 -static first.cpp -o first.exe && ./first.exe | head -3
+        if: env.INTEL
+        shell: msys2 {0}
+      - uses: actions/setup-python@v7
+        if: env.INTEL
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy jinja2
+        if: env.INTEL
+      - shell: msys2 {0}
+        if: env.INTEL
+        working-directory: tests
+        run: |
+          for way in lazy guarded watch lazy guarded watch lazy guarded; do
+            export ZERODRAM_WAY=$way; bad=0
+            for i in 1 2 3 4 5 6; do
+              python -m unittest test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit > out.txt 2>&1 || { bad=$((bad + 1)); cp out.txt bad-$way-$bad-$SECONDS.txt; }
+              grep REGISTERS out.txt | head -4
+            done
+            echo "== $way: $i runs, $bad bad, $SECONDS s"
+          done
+          for f in bad-*.txt; do
+            [ -e $f ] || continue
+            echo "=== $f"; grep -v "^TOUCH \|^REGISTERS" $f | cut -c1-600 | head -60; grep "^TOUCH " $f | tail -70 > t.txt
+            codes=$(cut -d' ' -f6 t.txt | sort -u); llvm-symbolizer --obj=../build/libzerodram.dll --no-inlines $(for c in $codes; do echo 0x$c; done) > names.txt 2> /dev/null || true
+            cat t.txt; echo "--- $codes"; cat names.txt
+          done | head -900
