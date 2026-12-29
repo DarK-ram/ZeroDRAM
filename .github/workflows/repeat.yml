@@ -54,11 +54,12 @@ jobs:
         if: env.INTEL
         working-directory: tests
         run: |
+          set +e +o pipefail
           for way in lazy guarded watch lazy guarded watch lazy guarded; do
             export ZERODRAM_WAY=$way; bad=0
             for i in 1 2 3 4 5 6; do
               python -m unittest test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit > out.txt 2>&1 || { bad=$((bad + 1)); cp out.txt bad-$way-$bad-$SECONDS.txt; }
-              grep REGISTERS out.txt | head -4
+              grep REGISTERS out.txt | head -4 || true
             done
             echo "== $way: $i runs, $bad bad, $SECONDS s"
           done
