@@ -207,7 +207,7 @@ void gather(CONTEXT* c, State& s) {
 }
 thread_local State before, after;
 thread_local bool stepping = false;
-std::atomic<int> told{0}, checked{0};
+std::atomic<int> counted{0}, checked{0};
 
 LONG CALLBACK touched(EXCEPTION_POINTERS* e) {
     const EXCEPTION_RECORD& r = *e->ExceptionRecord;
@@ -218,7 +218,7 @@ LONG CALLBACK touched(EXCEPTION_POINTERS* e) {
         checked++;
         bool same = !memcmp(before.v, after.v, sizeof before.v) && !memcmp(before.k, after.k, sizeof before.k) && before.r[17] == after.r[17];
         for (int i = 0; i < 16; i++) same &= before.r[i] == after.r[i];
-        if (!same && told++ < 12) {
+        if (!same && counted++ < 12) {
             char text[3000];
             int n = snprintf(text, sizeof text, "REGISTERS at %llx, code", (unsigned long long)before.r[16]);
             for (int i = 0; i < 12; i++) n += snprintf(text + n, sizeof text - size_t(n), " %02x", reinterpret_cast<const uint8_t*>(before.r[16])[i]);
