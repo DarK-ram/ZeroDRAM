@@ -205,25 +205,50 @@ class Tools(unittest.TestCase):
 
     def history(self, rng, a, b, room=400, steps=120):
         """The same random operations with two models."""
-        pairs = [(a.session(room), b.session(room))]
+        pairs, log = [(a.session(room), b.session(room))], []
         draw = lambda n: rng.integers(0, VOCAB, int(n))
-        for _ in range(steps):
+
+        def differ(p, q, what):
+            p, q = np.asarray(p), np.asarray(q)
+            if p.tobytes() == q.tobytes():
+                return False
+            bad = np.argwhere(p != q)
+            print('DIFFERENT', what, p.shape, len(bad), 'numbers, first', bad[0].tolist(), 'rows', sorted({int(v[0]) for v in bad})[:50], 'largest', float(np.abs(p - q).max()), flush=True)
+            return True
+
+        for step in range(steps):
             at = int(rng.integers(len(pairs)))
             x, y = pairs[at]
             n, action = len(x), rng.random()
             if action < .35 and n < room:
                 ids = draw(min(room - n, rng.choice([1, 1, 2, 3, 31, 32, 33, 64, 90])))
-                self.assertTrue(same(x.append(ids), y.append(ids)))
+                log.append(f'{step} append {len(ids)} to {at} of length {n}, filed {y.filed()} of {y.size()}')
+                p, q = x.append(ids), y.append(ids)
+                if differ(p, q, 'append'):
+                    print(*log[-20:], a.stats(), b.stats(), sep='\n', flush=True)
+                    differ(x.kv(), y.kv(), 'cache')
+                    for z, w in (x, p), (y, q):
+                        z.rewind(n)
+                        differ(z.append(ids), p, 'the same again, against the first model')
+                    differ(x.kv(), y.kv(), 'cache after that')
+                    for f in sorted(__import__('pathlib').Path(self.dir).iterdir()):
+                        print(f.name, f.stat().st_size, flush=True)
+                self.assertTrue(same(p, q))
             elif action < .6:  # several sessions in one pass
                 some = [pairs[i] for i in rng.permutation(len(pairs))[:3] if len(pairs[i][0]) < room - 40]
                 jobs = [draw(rng.integers(1, 40)) for _ in some]
+                log.append(f'{step} run {[(len(p[0]), len(i), p[1].filed(), p[1].size()) for p, i in zip(some, jobs)]}')
                 for got in zip(*(zd.run([(p[j], ids) for p, ids in zip(some, jobs)]) for j in (0, 1) if some)):
+                    if differ(*got, 'run'):
+                        print(*log[-20:], b.stats(), sep='\n', flush=True)
                     self.assertTrue(same(*got))
             elif action < .8:
                 keep = int(rng.integers(max(0, n - 50) if rng.random() < .7 else 0, n + 1))
+                log.append(f'{step} rewind {at} from {n} to {keep}')
                 x.rewind(keep)
                 y.rewind(keep)
             elif action < .88 and len(pairs) < 6:
+                log.append(f'{step} fork {at} of length {n}')
                 pairs.append((x.fork(), y.fork()))
             elif action < .92 and len(pairs) > 1:
                 x.close()

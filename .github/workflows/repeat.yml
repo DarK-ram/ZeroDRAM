@@ -1,0 +1,53 @@
+# Only for a while: one test failed once on Windows. The same tests, again and again.
+name: repeat
+on:
+  push:
+    branches: [repeat]
+concurrency:
+  group: repeat-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-latest, windows-2022]
+        way: [all, some]
+        exclude: [{os: windows-2022, way: some}]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: 1
+      ZERODRAM_STORAGE: 1
+      ZERODRAM_LIBRARY: ${{ github.workspace }}\build\libzerodram.dll
+      ZERODRAM_PROGRAM: ${{ github.workspace }}\build\zerodram.exe
+      PYTHONPATH: ${{ github.workspace }}\tests\windows;${{ github.workspace }}\python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          path-type: inherit
+          install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
+      - run: ./build.sh build && ./build/zerodram.exe version
+        shell: msys2 {0}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy jinja2
+      - shell: bash
+        working-directory: tests
+        run: |
+          powershell -c "(Get-CimInstance Win32_Processor).Name; (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"
+          bad=0
+          for i in $(seq 1 100); do
+            [ $SECONDS -gt 2500 ] && break
+            if [ ${{ matrix.way }} = all ]; then t=test_engine; else t="test_engine.Engine.test_power test_engine.Engine.test_prefer test_engine.Engine.test_pressure test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit"; fi
+            python -m unittest $t > out.txt 2>&1 || { bad=$((bad + 1)); echo "=== run $i"; cut -c1-1500 out.txt | tail -80; }
+          done
+          echo "$i runs, $bad bad"
+          exit $bad
