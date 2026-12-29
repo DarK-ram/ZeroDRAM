@@ -3,7 +3,7 @@
 name: measure
 on:
   push:
-    branches: [proof]
+    branches: [proof2]
 concurrency:
   group: measure-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-24.04, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         model: [qwen4, gpt-oss]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 200
