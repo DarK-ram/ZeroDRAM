@@ -1,4 +1,4 @@
-# Only for a while: the limit that follows free memory on Linux and Windows, and the same tests many times on Intel's processors
+# Only for a while: the engine as it was and as it is, in turn on the same machine, where Windows has switched on AMX
 name: limit
 on:
   push:
@@ -9,76 +9,55 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  linux:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      CXX: clang++
-      PYTHONPATH: ${{ github.workspace }}/python
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: ./build.sh
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -q numpy jinja2
-      - run: python -m unittest test_engine test_guest test_library test_program test_light
-        working-directory: tests
-      - run: ZERODRAM_STORAGE=1 python -m unittest test_engine
-        working-directory: tests
   repeated:
     strategy:
       fail-fast: false
       matrix:
-        turn: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        turn: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       PYTHONUTF8: 1
       ZERODRAM_STORAGE: 1
-      ZERODRAM_LIBRARY: ${{ github.workspace }}\build\libzerodram.dll
-      ZERODRAM_PROGRAM: ${{ github.workspace }}\build\zerodram.exe
-      PYTHONPATH: ${{ github.workspace }}\tests\windows;${{ github.workspace }}\python
     steps:
       - shell: bash
         run: |
-          powershell -c "(Get-CimInstance Win32_Processor).Name" | tee name.txt
-          grep -q -i "8573C\|6973P" name.txt && echo "INTEL=1" >> "$GITHUB_ENV" || echo "another processor: nothing to do"
+          powershell -c "(Get-CimInstance Win32_Processor).Name"
+          python -c "import ctypes; f = ctypes.windll.kernel32.GetEnabledXStateFeatures; f.restype = ctypes.c_uint64; print('states', hex(f())); raise SystemExit(0 if f() & 0x60000 else 1)" && echo "AMX=1" >> "$GITHUB_ENV" || echo "another processor: nothing to do"
       - uses: actions/checkout@v7
-        if: env.INTEL
+        if: env.AMX
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: msys2/setup-msys2@v2
-        if: env.INTEL
+        if: env.AMX
         with:
           msystem: CLANG64
-          path-type: inherit
           install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld mingw-w64-clang-x86_64-cppwinrt
-      - run: ./build.sh build && ./build/zerodram.exe version
-        if: env.INTEL
-        shell: msys2 {0}
       - uses: actions/setup-python@v7
-        if: env.INTEL
+        if: env.AMX
         with:
           python-version: '3.12'
-      - run: python -m pip install -q numpy jinja2
-        if: env.INTEL
-      - shell: msys2 {0}
-        if: env.INTEL
-        working-directory: tests
+      - if: env.AMX
+        shell: msys2 {0}
+        run: |
+          git worktree add ../old a7bada2 2>&1 | tail -1
+          ./build.sh build > /dev/null 2>&1; (cd ../old && ./build.sh build > /dev/null 2>&1); ls -l build/*.dll ../old/build/*.dll
+      - if: env.AMX
+        shell: bash
         run: |
           set +e +o pipefail
-          bad=0; n=0
-          while [ $SECONDS -lt 1500 ]; do
-            python -m unittest test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit test_engine.Engine.test_branches test_engine.Engine.test_histories_under_pressure > out.txt 2>&1 || { bad=$((bad + 1)); cp out.txt bad-$bad.txt; }
-            n=$((n + 1))
+          python -m pip install -q numpy jinja2
+          new="$(pwd -W)"; old="$(cd ../old && pwd -W)"
+          declare -A runs bad
+          SECONDS=0
+          while [ $SECONDS -lt 3000 ]; do
+            for which in old new new; do
+              tree="${!which}"; runs[$which]=$((${runs[$which]:-0} + 1))
+              (cd "$tree/tests" && ZERODRAM_LIBRARY="$tree/build/libzerodram.dll" ZERODRAM_PROGRAM="$tree/build/zerodram.exe" PYTHONPATH="$tree/tests/windows;$tree/python" \
+                python -m unittest test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit test_engine.Engine.test_branches test_engine.Engine.test_histories_under_pressure > out.txt 2>&1) || {
+                bad[$which]=$((${bad[$which]:-0} + 1)); echo "-- $which, run ${runs[$which]}"; grep -a "^FAIL\|^ERROR\|Error" "$tree/tests/out.txt" | head -4; }
+            done
           done
-          echo "== fixed: $n runs, $bad bad, $SECONDS s"
-          for f in bad-*.txt; do [ -e $f ] && { echo "=== $f"; cut -c1-400 $f | head -40; }; done | head -400
-          exit $bad
+          echo "== old: ${runs[old]} runs, ${bad[old]:-0} bad; new: ${runs[new]} runs, ${bad[new]:-0} bad; $SECONDS s"
+          exit ${bad[new]:-0}
