@@ -10,10 +10,10 @@ tags: [zerodram, low-memory, moe, ssd-offload, reasoning, chat]
 
 # gpt-oss 20B for ZeroDRAM
 
-The open model of OpenAI with **21 billion weights in 8 GB of memory**, on a normal computer without a graphics card. One file of 11.5 GB instead of 13.8, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM). A second one of 10.5 GB is quicker.
+The open model of OpenAI with **21 billion weights in 8 GB of memory**, on a normal computer without a graphics card. One file of 11.5 GB instead of 13.8, for [ZeroDRAM](https://github.com/zerodram/zerodram). A second one of 10.5 GB is quicker.
 
 > **`gpt-oss-20b-fast.zdram` is a new file since December 29, 2026.** The first one, with 8,456,175,616 bytes, wrote wrong programs: of 16 small tasks it had 4 right. If you have it, please load the new one, with 10,544,218,112 bytes.
-> [What went wrong, and what is different now](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/large.md#a-lighter-file-and-why-its-first-version-could-not-program).
+> [What went wrong, and what is different now](https://github.com/zerodram/zerodram/blob/main/docs/large.md#a-lighter-file-and-why-its-first-version-could-not-program).
 
 It is strong in reasoning, mathematics and code. There are two files:
 
@@ -29,12 +29,12 @@ A token needs only 4 of the 32 experts in each of the 24 layers. If they do not 
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *gpt-oss 20B* or *gpt-oss 20B fast*. It downloads the file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *gpt-oss 20B* or *gpt-oss 20B fast*. It downloads the file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get gpt-oss-20b
 python/zerodram/zerodram chat gpt-oss-20b --memory 8000
 ```
@@ -86,11 +86,11 @@ Two calculations more or less are chance. How far the fast file is from the firs
 | science | 604 | 0.021 | 93.9% |
 | **all** | 3,850 | **0.013** | **96.1%** |
 
-These are small tests. If an answer has to be as good as this model can make it, take the first file. All measurements: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md#a-lighter-file).
+These are small tests. If an answer has to be as good as this model can make it, take the first file. All measurements: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md#a-lighter-file).
 
 ## What this is
 
-This is **not the original file**. The experts of [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) are kept bit by bit in the first file and partly rounded in the fast one, all other weights were rounded by the [converter of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large), so answers can differ from those of the original. The file works only with ZeroDRAM (version 3.3 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by OpenAI.
+This is **not the original file**. The experts of [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) are kept bit by bit in the first file and partly rounded in the fast one, all other weights were rounded by the [converter of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large), so answers can differ from those of the original. The file works only with ZeroDRAM (version 3.3 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by OpenAI.
 
 Licence: Apache-2.0, like the original, see `LICENSE`. The original comes with a `USAGE_POLICY`, which is here too. Changes: all weights outside of the experts are rounded, in the fast file 87 of the experts too, and the files have another form.
 

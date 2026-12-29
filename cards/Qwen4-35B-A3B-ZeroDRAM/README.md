@@ -10,25 +10,25 @@ tags: [zerodram, low-memory, moe, ssd-offload, reasoning, chat]
 
 # Qwen4 35B A3B for ZeroDRAM
 
-A model with **35 billion weights on a normal computer, in 4 GB of memory, or in 2**, without a graphics card. One file of 17.8 GB instead of 114, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM).
+A model with **35 billion weights on a normal computer, in 4 GB of memory, or in 2**, without a graphics card. One file of 17.8 GB instead of 114, for [ZeroDRAM](https://github.com/zerodram/zerodram).
 
 A token needs only 8 of the 256 experts in each of the 40 layers, and a few rows of a table for the last two or three words. The rest stays on the SSD until it is needed. Three of four layers have a memory of fixed size instead of an attention, so long texts hardly make it slower.
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *Qwen4 35B*. It downloads this file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *Qwen4 35B*. It downloads this file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get qwen4-35b
 python/zerodram/zerodram chat qwen4-35b --memory 8000
 ```
 
 `serve qwen4-35b --open` instead of `chat` opens a chat page in the browser, with an OpenAI-style interface for other programs. `--memory` is the limit for the whole program in MB. It changes the speed and never the answer.
 
-It answers at once unless you ask for thoughts, with `--think`, or with the button in the chat page. This file reads **text only**. Two small files from the [releases of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases) go beside it, and `get` and the app fetch them by themselves: one lets it see pictures (`qwen4-35b.eyes`, 287 MB), the other guesses the next words and makes it quicker (`qwen4-35b.scout`, 240 MB).
+It answers at once unless you ask for thoughts, with `--think`, or with the button in the chat page. This file reads **text only**. Two small files from the [releases of ZeroDRAM](https://github.com/zerodram/zerodram/releases) go beside it, and `get` and the app fetch them by themselves: one lets it see pictures (`qwen4-35b.eyes`, 287 MB), the other guesses the next words and makes it quicker (`qwen4-35b.scout`, 240 MB).
 
 ## Memory and speed
 
@@ -58,11 +58,11 @@ The memory limit changes the speed and never the answer. The file has to lie on 
 | original | 114 GB | 0 | 2.063 | 77.7% |
 | **this file** | **17.8 GB** | **0.213** | **2.083** | **76.9%** |
 
-The divergence is larger than that of our other models, mostly in encyclopedic texts and in languages other than English (0.33 to 0.40), while the loss and the exam stay close to the original. If you want the closest copy, take [Qwen3 30B](https://huggingface.co/dgjy/Qwen3-30B-A3B-Instruct-2507-ZeroDRAM) (0.054). All measurements: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md#qwen4-35b).
+The divergence is larger than that of our other models, mostly in encyclopedic texts and in languages other than English (0.33 to 0.40), while the loss and the exam stay close to the original. If you want the closest copy, take [Qwen3 30B](https://huggingface.co/dgjy/Qwen3-30B-A3B-Instruct-2507-ZeroDRAM) (0.054). All measurements: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md#qwen4-35b).
 
 ## What this is
 
-These are **not the original weights**. The weights of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 3.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by Alibaba or the Qwen team.
+These are **not the original weights**. The weights of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 3.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by Alibaba or the Qwen team.
 
 Licence: Apache-2.0, like the original, see `LICENSE`. Changes: weights rounded and fitted anew; the parts for pictures and for guessing several tokens are not in this file, but in small ones of their own.
 

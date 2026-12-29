@@ -10,18 +10,18 @@ tags: [zerodram, low-memory, moe, ssd-offload, reasoning, chat]
 
 # DeepSeek V4 Flash for ZeroDRAM
 
-A model with **284 billion weights that runs in 4 GB of memory**, slowly, without a graphics card. One file of 114 GB instead of 167, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM).
+A model with **284 billion weights that runs in 4 GB of memory**, slowly, without a graphics card. One file of 114 GB instead of 167, for [ZeroDRAM](https://github.com/zerodram/zerodram).
 
 A token needs only 3% of the model, 258 of its 11,008 experts and what all tokens share. The rest stays on the disk. So the speed depends on the disk and on the memory you give it, and with little memory it takes patience. If you want quick answers on a small computer, take [Qwen3 30B](https://huggingface.co/dgjy/Qwen3-30B-A3B-Instruct-2507-ZeroDRAM).
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *DeepSeek V4 Flash*. It downloads this file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *DeepSeek V4 Flash*. It downloads this file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get deepseek-v4-flash
 python/zerodram/zerodram chat deepseek-v4-flash --memory 24000
 ```
@@ -53,11 +53,11 @@ Every expert that is not in memory costs a read of 10 MB, so the speed of the di
 | original | 167 GB | 0 | 84.9% |
 | **this file** | **114 GB** | **0.064** | **83.1%** |
 
-It stays closest in chats, programs, mathematics and thoughts (0.012 to 0.017), and loses most in languages other than English and in encyclopedic knowledge (0.18). All measurements: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md#deepseek-v4-flash).
+It stays closest in chats, programs, mathematics and thoughts (0.012 to 0.017), and loses most in languages other than English and in encyclopedic knowledge (0.18). All measurements: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md#deepseek-v4-flash).
 
 ## What this is
 
-These are **not the original weights**. The weights of [deepseek-ai/DeepSeek-V4-Flash-0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 3.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by DeepSeek.
+These are **not the original weights**. The weights of [deepseek-ai/DeepSeek-V4-Flash-0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 3.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by DeepSeek.
 
 Licence: MIT, like the original, see `LICENSE`.
 

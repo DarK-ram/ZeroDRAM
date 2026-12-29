@@ -10,7 +10,7 @@ quiet() { grep --line-buffered -v -E 'W12|[Ww]arn|ransformers'; }
 (while sleep 45; do cp /content/*.log $W/logs/ 2>/dev/null; done) &
 say "$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader), $(nproc) CPUs, $R $(df -h $R | tail -1 | awk '{print $4}') free, /content $(df -h /content | tail -1 | awk '{print $4}') free"
 [ $(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits) -gt 70000 ] || { say 'the GPU is too small'; exit 1; }
-[ -d $Z ] || git clone -q -b next https://github.com/andreaaaaaaaaa11111/ZeroDRAM.git $Z
+[ -d $Z ] || git clone -q -b next https://github.com/zerodram/zerodram.git $Z
 cd $Z && say "$(git log --oneline | head -1)" && NVCC=none ./build.sh > /content/build.log 2>&1; say "$(tail -1 /content/build.log)"
 cp $W/texts4.npz $R/
 python3 $L/get.py deepseek-ai/DeepSeek-R1-0528-Qwen3-8B $R/r1 2>&1 | tail -1 | tee -a /content/night.log

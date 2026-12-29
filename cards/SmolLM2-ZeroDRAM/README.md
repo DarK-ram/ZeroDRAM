@@ -10,7 +10,7 @@ tags: [zerodram, low-memory, tiny, chat]
 
 # SmolLM2 for ZeroDRAM
 
-Two very small chat models, with 135 and 360 million weights, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM). They run with **7 to 10 MB of memory**, or answer hundreds of tokens per second. Good for trying the program in a minute, and for very small devices. They speak simple English and are often wrong.
+Two very small chat models, with 135 and 360 million weights, for [ZeroDRAM](https://github.com/zerodram/zerodram). They run with **7 to 10 MB of memory**, or answer hundreds of tokens per second. Good for trying the program in a minute, and for very small devices. They speak simple English and are often wrong.
 
 | file | size | for | memory | tokens per second |
 | --- | --- | --- | --- | --- |
@@ -23,23 +23,23 @@ Measured on a MacBook Air (M4), with whole answers to eight questions. The two f
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *SmolLM2 360M*. It downloads this file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *SmolLM2 360M*. It downloads this file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get smollm2-360m
 python/zerodram/zerodram chat smollm2-360m --memory 10
 ```
 
 `serve smollm2-360m --open` instead of `chat` opens a chat page in the browser, with an OpenAI-style interface for other programs. `--memory` is the limit for the whole program in MB. It changes the speed and never the answer.
 
-How close they are to the originals, compared with files for llama.cpp: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md).
+How close they are to the originals, compared with files for llama.cpp: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md).
 
 ## What this is
 
-These are **not the original weights**. The weights of [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) and [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/compression.md), so answers differ from those of the originals. The files work only with ZeroDRAM (version 1.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by Hugging Face.
+These are **not the original weights**. The weights of [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) and [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/zerodram/zerodram/blob/main/docs/compression.md), so answers differ from those of the originals. The files work only with ZeroDRAM (version 1.0 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by Hugging Face.
 
 Licence: Apache-2.0, like the originals, see `LICENSE`.
 

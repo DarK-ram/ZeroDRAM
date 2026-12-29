@@ -10,14 +10,14 @@ tags: [zerodram, low-memory, moe, ssd-offload, reasoning, chat]
 
 # Swift Qwen4 35B A3B for ZeroDRAM: an add-on of 51 MB
 
-[Swift Qwen4-35B-A3B](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is a fine-tuned version of [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) by UkisAI that is made to need fewer words for its thoughts. The two differ only in the matrices of the attention. So this is not another file of 17.8 GB, but **an add-on of 51 MB** for [our file of Qwen4 35B](https://huggingface.co/dgjy/Qwen4-35B-A3B-ZeroDRAM), for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM).
+[Swift Qwen4-35B-A3B](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is a fine-tuned version of [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) by UkisAI that is made to need fewer words for its thoughts. The two differ only in the matrices of the attention. So this is not another file of 17.8 GB, but **an add-on of 51 MB** for [our file of Qwen4 35B](https://huggingface.co/dgjy/Qwen4-35B-A3B-ZeroDRAM), for [ZeroDRAM](https://github.com/zerodram/zerodram).
 
 ## Use it
 
 It needs **ZeroDRAM 3.8.1 or newer**, and `qwen4-35b.zdram` in the same folder:
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get qwen4-35b
 python/zerodram/zerodram chat swift-qwen4-35b.zdram --memory 8000 --think
 ```
@@ -40,7 +40,7 @@ On top of this comes the rounding of our file of Qwen4, which is larger than the
 
 ## What this is
 
-These are **not the original weights**. They were calculated from the weights of [ukisai/Swift-Qwen4-35B-A3B](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) and [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) with the [tools of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large). The file works only with ZeroDRAM. It is not made or checked by UkisAI, Alibaba or the Qwen team.
+These are **not the original weights**. They were calculated from the weights of [ukisai/Swift-Qwen4-35B-A3B](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) and [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) with the [tools of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large). The file works only with ZeroDRAM. It is not made or checked by UkisAI, Alibaba or the Qwen team.
 
 Licence: Apache-2.0, like both models. Changes: only the difference between them is here, reduced to 32 (or 64) directions for every matrix and rounded to 16 bits.
 

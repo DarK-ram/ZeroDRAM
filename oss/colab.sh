@@ -2,8 +2,8 @@
 # Makes the file of gpt-oss-20b on a machine of Colab without a GPU, in /content: colab.sh BRANCH
 set -eo pipefail
 cd /content
-raw=https://raw.githubusercontent.com/andreaaaaaaaaa11111/ZeroDRAM
-[ -d z ] || git clone -q --depth 1 -b "${1:-v34}" https://github.com/andreaaaaaaaaa11111/ZeroDRAM z
+raw=https://raw.githubusercontent.com/zerodram/zerodram
+[ -d z ] || git clone -q --depth 1 -b "${1:-v34}" https://github.com/zerodram/zerodram z
 curl -sfL -o inputs.npz $raw/lab/oss/inputs.npz
 pip -q install -U huggingface_hub 2>&1 | tail -1
 (cd z && NVCC=none ./build.sh > ../build.log 2>&1; tail -1 ../build.log) &

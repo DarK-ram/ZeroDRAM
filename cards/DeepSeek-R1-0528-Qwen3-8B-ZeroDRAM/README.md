@@ -10,16 +10,16 @@ tags: [zerodram, low-memory, reasoning, chat]
 
 # DeepSeek R1 8B for ZeroDRAM
 
-A model with 8 billion weights that **thinks before it answers**: mathematics, logic, code. It runs in 4 GB of memory, on a normal computer without a graphics card. One file of 3.6 GB instead of 16.4, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM).
+A model with 8 billion weights that **thinks before it answers**: mathematics, logic, code. It runs in 4 GB of memory, on a normal computer without a graphics card. One file of 3.6 GB instead of 16.4, for [ZeroDRAM](https://github.com/zerodram/zerodram).
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *DeepSeek R1 8B*. It downloads this file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *DeepSeek R1 8B*. It downloads this file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get deepseek-r1-8b
 python/zerodram/zerodram chat deepseek-r1-8b --memory 4000
 ```
@@ -41,11 +41,11 @@ Every token needs all weights of this model. So it is quick only with a limit of
 | original | 16.4 GB | 0 | 68.9% |
 | **this file** | **3.6 GB** | **0.096** | **69.2%** |
 
-The comparison with files for llama.cpp and all measurements: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md#large-models).
+The comparison with files for llama.cpp and all measurements: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md#large-models).
 
 ## What this is
 
-These are **not the original weights**. The weights of [deepseek-ai/DeepSeek-R1-0528-Qwen3-8B](https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 2.1 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by DeepSeek.
+These are **not the original weights**. The weights of [deepseek-ai/DeepSeek-R1-0528-Qwen3-8B](https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 2.1 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by DeepSeek.
 
 Licence: MIT, like the original, see `LICENSE`.
 

@@ -10,18 +10,18 @@ tags: [zerodram, low-memory, moe, ssd-offload, chat]
 
 # Qwen3 30B for ZeroDRAM
 
-A chat model with 30 billion weights that runs in **4 GB of memory, or in 2, or in 1**, on a normal computer without a graphics card. One file of 10.7 GB instead of 61, for [ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM).
+A chat model with 30 billion weights that runs in **4 GB of memory, or in 2, or in 1**, on a normal computer without a graphics card. One file of 10.7 GB instead of 61, for [ZeroDRAM](https://github.com/zerodram/zerodram).
 
 It answers well in many languages and writes code. Of the models for ZeroDRAM this is the one to start with.
 
 ## Use it
 
-**With the app for the Mac:** [download it](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *Qwen3 30B*. It downloads this file by itself.
+**With the app for the Mac:** [download it](https://github.com/zerodram/zerodram/releases/latest/download/ZeroDRAM-mac.zip), open it, choose *Qwen3 30B*. It downloads this file by itself.
 
 **In a terminal, on a Mac or Linux:**
 
 ```bash
-git clone https://github.com/andreaaaaaaaaa11111/ZeroDRAM && cd ZeroDRAM && ./build.sh
+git clone https://github.com/zerodram/zerodram && cd ZeroDRAM && ./build.sh
 python/zerodram/zerodram get qwen3-30b
 python/zerodram/zerodram chat qwen3-30b --memory 4000
 ```
@@ -58,11 +58,11 @@ Compared with common files for llama.cpp, on the same texts, which none of them 
 | UD-IQ2_M | 10.8 GB | 0.072 | 76.3% |
 | UD-Q2_K_XL | 11.8 GB | 0.073 | 76.7% |
 
-All measurements: [docs/results.md](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/blob/main/docs/results.md).
+All measurements: [docs/results.md](https://github.com/zerodram/zerodram/blob/main/docs/results.md).
 
 ## What this is
 
-These are **not the original weights**. The weights of [Qwen/Qwen3-30B-A3B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/andreaaaaaaaaa11111/ZeroDRAM/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 2.1 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by the Qwen team.
+These are **not the original weights**. The weights of [Qwen/Qwen3-30B-A3B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) were rounded and fitted anew by the [compressor of ZeroDRAM](https://github.com/zerodram/zerodram/tree/main/large), so answers differ from those of the original. The file works only with ZeroDRAM (version 2.1 or newer), not with llama.cpp, Transformers or other programs. It is not made or checked by the Qwen team.
 
 Licence: Apache-2.0, like the original, see `LICENSE`.
 

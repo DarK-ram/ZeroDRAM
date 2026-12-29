@@ -1,6 +1,6 @@
 # The release 3.8.0: merge, tag, files. publish380.sh NUMBER-OF-THE-PULL-REQUEST
 set -eu
-R=andreaaaaaaaaa11111/ZeroDRAM; P=$1; cd $S/big/mega
+R=zerodram/zerodram; P=$1; cd $S/big/mega
 git fetch -q origin "v380:refs/remotes/origin/v380"; if [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/v380")" ] || [ -n "$(git status --porcelain)" ]; then echo "not what was pushed"; exit 1; fi
 if gh pr checks $P --repo $R | awk -F'\t' '$2 != "pass"' | grep -q .; then echo "not all checks have passed"; exit 1; fi
 for f in ZeroDRAM-mac.zip ZeroDRAM-linux-x86_64.tar.gz ZeroDRAM-linux-aarch64.tar.gz; do [ -s $S/t/rel380/$f ] || { echo "missing: $f"; exit 1; }; done

@@ -6,7 +6,7 @@ SET="--data $R/q4.npz --statistics $R/sq4.pt --book $R/book.npy --rows ${ROWS:-8
 case $1 in
 setup)
   (hf download Qwen/Qwen4-35B-A3B --local-dir $R/q4 > $R/dl.log 2>&1; date +%T >> $R/dl.log) &
-  git clone -q -b qwen4 https://github.com/andreaaaaaaaaa11111/ZeroDRAM.git $Z; (cd $Z && NVCC=none ./build.sh > $R/build.log 2>&1)
+  git clone -q -b qwen4 https://github.com/zerodram/zerodram.git $Z; (cd $Z && NVCC=none ./build.sh > $R/build.log 2>&1)
   cp $D/q4.npz $D/sq4.pt $R/; ls -la $R/*.npz $R/*.pt; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; free -g | sed -n 2p; df -h $R | tail -1;;
 trial) cd $Z/large && python3 qwen4.py run $R/q4 $SET --layers ${2:-3} --parts $R/trial 2>&1 | grep --line-buffered -v -E '[Ww]arn' | tee $R/trial.txt;;
 grams) # beside the run

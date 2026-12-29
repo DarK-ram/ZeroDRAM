@@ -2,7 +2,7 @@
 import os, sys
 
 ACCOUNT = sys.argv[1] if len(sys.argv) > 1 else 'dgjy'
-GITHUB = 'https://github.com/andreaaaaaaaaa11111/ZeroDRAM'
+GITHUB = 'https://github.com/zerodram/zerodram'
 
 USE = '''## Use it
 
