@@ -538,7 +538,9 @@ int closedir(DIR* d) {
 // Memory. A mapping reserves only addresses, and a page gets memory when somebody touches it, see touched().
 void* mmap(void* at, size_t n, int allowed, int kind, int f, int64_t from) {
     if (kind & MAP_ANON) {
-        void* const p = at && kind & MAP_FIXED ? (VirtualFree(at, n, MEM_DECOMMIT) ? at : nullptr) : VirtualAlloc(nullptr, n, MEM_RESERVE, MARK);
+        void* p = at && kind & MAP_FIXED ? (VirtualFree(at, n, MEM_DECOMMIT) ? at : nullptr) : VirtualAlloc(nullptr, n, MEM_RESERVE, MARK);
+        static const bool eager = getenv("ZERODRAM_EAGER");
+        if (p && eager) p = VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE);
         if (!p) bad();
         return p ? p : MAP_FAILED;
     }
@@ -572,6 +574,8 @@ int madvise(void* p, size_t n, int how) {
             VirtualUnlock(p, n); // pages that are not locked leave the process then
         else if (!VirtualFree(p, n, MEM_DECOMMIT))
             return bad();
+        else if (getenv("ZERODRAM_EAGER"))
+            VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE);
     }
     return 0;
 }
