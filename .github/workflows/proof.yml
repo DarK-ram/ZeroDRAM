@@ -1,7 +1,6 @@
-# Measures the large models on GitHub's own machines, so that everybody can see how, and do it again.
+# Looks for results that depend on time. Only for a while.
 name: proof
 on:
-  workflow_dispatch:
   push:
     branches: [proof]
 concurrency:
@@ -10,32 +9,40 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  look:
+  stress:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, ubuntu-24.04, ubuntu-24.04-arm, windows-latest]
+        include:
+          - {os: windows-latest, seed: 1}
+          - {os: windows-latest, seed: 2}
+          - {os: windows-latest, seed: 3}
+          - {os: windows-latest, seed: 4}
+          - {os: ubuntu-24.04, seed: 5}
+          - {os: ubuntu-24.04, seed: 6}
+          - {os: ubuntu-24.04-arm, seed: 7}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: 1
     steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          path-type: inherit
+          install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: ./build.sh python/zerodram
+      - if: runner.os != 'Windows'
+        run: ./build.sh python/zerodram
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy
       - shell: bash
-        run: |
-          uname -a; df -h; nproc 2>/dev/null || sysctl -n hw.ncpu
-          case $(uname) in
-          Darwin) sysctl hw.memsize hw.model machdep.cpu.brand_string vm.swapusage; vm_stat; ls /Applications | head -40; du -sh ~/Library/Developer /Applications/Xcode* 2>/dev/null | head ;;
-          Linux) free -m; cat /sys/fs/cgroup/cgroup.controllers; systemctl --version | head -1; lscpu | head -20 ;;
-          *) powershell -c 'Get-CimInstance Win32_ComputerSystem | Select TotalPhysicalMemory; Get-CimInstance Win32_Processor | Select Name; Get-PSDrive -PSProvider FileSystem' ;;
-          esac
-          cd "${RUNNER_TEMP:-/tmp}"
-          curl -sL -o piece -r 0-2147483647 -w '%{size_download} bytes at %{speed_download} a second\n' https://huggingface.co/zerodram/gpt-oss-20b-ZeroDRAM/resolve/main/gpt-oss-20b-fast.zdram
-          python3 - <<'P'
-          import os, random, time
-          f = os.open('piece', os.O_RDONLY | getattr(os, 'O_BINARY', 0)); n = os.fstat(f).st_size; size = 4 << 20
-          if hasattr(__import__('fcntl') if os.name == 'posix' else os, 'F_NOCACHE'):
-              import fcntl; fcntl.fcntl(f, fcntl.F_NOCACHE, 1)
-          elif hasattr(os, 'posix_fadvise'): os.sync(); os.posix_fadvise(f, 0, 0, os.POSIX_FADV_DONTNEED)
-          t, got = time.time(), 0
-          while time.time() - t < 5:
-              os.lseek(f, random.randrange(n // size) * size, 0); got += len(os.read(f, size))
-          print(f'random pieces of 4 MB: {got / (time.time() - t) / 1e6:.0f} MB a second')
-          P
+        env:
+          PYTHONPATH: ${{ github.workspace }}/python
+        run: python stress.py 900 ${{ matrix.seed }}
