@@ -248,7 +248,7 @@ LONG CALLBACK touched(EXCEPTION_POINTERS* e) {
 } // namespace
 
 // The last touches, for a test that has failed.
-extern "C" __declspec(dllexport) void zd_touches(int count) {
+extern "C" void zd_touches(int count) {
     const uint32_t end = touches, from = end - std::min<uint32_t>({end, uint32_t(count), 4096u});
     HMODULE own = nullptr;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&zd_touches), &own);
