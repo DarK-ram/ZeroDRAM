@@ -1,4 +1,4 @@
-# Only for a while: do wide registers survive exceptions on every machine, and do the tests fail there?
+# Only for a while: which registers survive exceptions?
 name: repeat
 on:
   push:
@@ -14,16 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-2022]
-        turn: [1, 2, 3, 4, 5]
-        exclude: [{os: windows-2022, turn: 3}, {os: windows-2022, turn: 4}, {os: windows-2022, turn: 5}]
+        turn: [1, 2, 3, 4, 5, 6]
+        exclude: [{os: windows-2022, turn: 3}, {os: windows-2022, turn: 4}, {os: windows-2022, turn: 5}, {os: windows-2022, turn: 6}]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    env:
-      PYTHONUTF8: 1
-      ZERODRAM_STORAGE: 1
-      ZERODRAM_LIBRARY: ${{ github.workspace }}\build\libzerodram.dll
-      ZERODRAM_PROGRAM: ${{ github.workspace }}\build\zerodram.exe
-      PYTHONPATH: ${{ github.workspace }}\tests\windows;${{ github.workspace }}\python
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,21 +29,3 @@ jobs:
           install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
       - run: clang++ -std=c++20 -O2 -D_WIN32_WINNT=0x0A00 -static first.cpp -o first.exe && ./first.exe
         shell: msys2 {0}
-      - run: ./build.sh build && ./build/zerodram.exe version
-        shell: msys2 {0}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -q numpy jinja2
-      - shell: bash
-        working-directory: tests
-        run: |
-          for way in lazy eager lazy eager; do
-            [ $way = eager ] && export ZERODRAM_EAGER=1 || unset ZERODRAM_EAGER
-            bad=0
-            for i in $(seq 1 5); do
-              python -m unittest test_engine.Engine.test_random_histories test_engine.Engine.test_room_in_the_limit > out.txt 2>&1 || bad=$((bad + 1))
-            done
-            tail -3 out.txt
-            echo "== $way: $i runs, $bad bad, $SECONDS s"
-          done
