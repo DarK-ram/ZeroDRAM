@@ -1,0 +1,54 @@
+# Only for a while: the reader for documents on Windows.
+name: reader
+on:
+  push:
+    branches: [reader]
+concurrency:
+  group: reader-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  reader:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: 1
+      ZERODRAM_LIBRARY: ${{ github.workspace }}\build\libzerodram.dll
+      ZERODRAM_PROGRAM: ${{ github.workspace }}\build\zerodram.exe
+      PYTHONPATH: ${{ github.workspace }}\tests\windows;${{ github.workspace }}\python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+          "languages for text recognition:"
+          [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | ForEach-Object { $_.LanguageTag }
+          "largest side: " + [Windows.Media.Ocr.OcrEngine]::MaxImageDimension
+          Get-ChildItem C:\Windows\System32\archiveint.dll, C:\Windows\System32\Windows.Data.Pdf.dll, C:\Windows\System32\Windows.Media.Ocr.dll -ErrorAction SilentlyContinue | Select-Object Name, Length
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          path-type: inherit
+          install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld mingw-w64-clang-x86_64-cppwinrt
+      - run: time clang++ -std=c++20 -O2 -Wall -Wextra -D_WIN32_WINNT=0x0A00 -march=x86-64-v3 src/windows/reader.cpp -static -lruntimeobject -lole32 -loleaut32 -o reader.exe && ls -l reader.exe
+        shell: msys2 {0}
+      - run: ./build.sh build && ./build/zerodram.exe version && ls -l build
+        shell: msys2 {0}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy jinja2
+      - shell: bash
+        working-directory: tests
+        run: python -m unittest -v test_reader 2>&1 | cut -c1-600
+      - shell: bash
+        if: always()
+        working-directory: tests
+        run: python ../first.py
