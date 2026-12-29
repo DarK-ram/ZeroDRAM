@@ -1,4 +1,5 @@
-# Looks for results that depend on time. Only for a while.
+# Only for a while: do registers survive the first touch of memory on Windows? And the first measurement of large models on GitHub's computers.
+# Everything that it downloads is public, so no step gets a token or another secret.
 name: proof
 on:
   push:
@@ -9,40 +10,22 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  stress:
+  touch:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: windows-latest, seed: 1}
-          - {os: windows-latest, seed: 2}
-          - {os: windows-latest, seed: 3}
-          - {os: windows-latest, seed: 4}
-          - {os: ubuntu-24.04, seed: 5}
-          - {os: ubuntu-24.04, seed: 6}
-          - {os: ubuntu-24.04-arm, seed: 7}
+        os: [windows-latest, windows-2022, windows-2025]
+        try: [1, 2]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    env:
-      PYTHONUTF8: 1
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - if: runner.os == 'Windows'
-        uses: msys2/setup-msys2@v2
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
         with:
           msystem: CLANG64
           path-type: inherit
           install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
-      - if: runner.os == 'Windows'
-        shell: msys2 {0}
-        run: ./build.sh python/zerodram
-      - if: runner.os != 'Windows'
-        run: ./build.sh python/zerodram
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -q numpy
-      - shell: bash
-        env:
-          PYTHONPATH: ${{ github.workspace }}/python
-        run: python stress.py 900 ${{ matrix.seed }}
+      - shell: msys2 {0}
+        run: clang++ -std=c++20 -O2 -static touch.cpp -o touch.exe && ./touch.exe
