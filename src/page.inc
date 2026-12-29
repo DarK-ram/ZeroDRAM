@@ -3621,7 +3621,7 @@ $('side').append(h('header', {}, logo(), h('b', {class: 'grow'}, 'ZeroDRAM'), to
     talks.clear();
     $('box').close();
     select(fresh());
-  }}, t('wipe'))))), h('span', {class: 'grow'}), h('a', {class: 'small num', id: 'version', title: t('news'), target: '_blank', rel: 'noopener', href: 'https://github.com/andreaaaaaaaaa11111/ZeroDRAM/releases'})));
+  }}, t('wipe'))))), h('span', {class: 'grow'}), h('a', {class: 'small num', id: 'version', title: t('news'), target: '_blank', rel: 'noopener', href: 'https://github.com/zerodram/zerodram/releases'})));
 $('bar').append(tool('menu', t('side'), flip('side'), {id: 'sider'}), h('span', {id: 'title', class: 'grow'}), tool('ghost', t('temporary'), () => select(fresh(!talk.temporary)), {id: 'ghost'}),
   h('button', {id: 'used', type: 'button', class: 'num', title: t('motor'), onclick: flip('engine')}, icon('chip'), h('span')));
 $('ideas').append(...WORDS[LANG].ideas.map(([name, s]) => h('button', {type: 'button', title: s, onclick: () => {
