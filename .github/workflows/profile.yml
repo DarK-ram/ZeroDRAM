@@ -1,0 +1,36 @@
+# Where the time goes with a GGUF file on an x86 computer.
+name: profile
+on:
+  push:
+    branches: [profile]
+permissions:
+  contents: read
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          grep -m1 "model name" /proc/cpuinfo; lscpu | grep -i "thread\|core\|L2\|L3"
+          sudo apt-get update -qq; sudo apt-get install -y -qq linux-tools-azure linux-tools-common > /dev/null || true
+          ls /usr/lib/linux-tools*/*/perf | tail -1
+          ./build.sh build -g -fno-omit-frame-pointer
+          mkdir m; curl -sSfL --retry 5 -o m/gpt-oss-20b-MXFP4.gguf https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf
+          ls -l m
+      - run: |
+          set +e +o pipefail
+          p=$(ls /usr/lib/linux-tools*/*/perf | tail -1); z=build/zerodram; q='Explain in detail how a steam engine works, and who invented it.'
+          show() { python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); d.pop("text",None); print({k: v for k, v in d.items() if not isinstance(v, (list, dict))})'; }
+          for t in 4 4 2 3 4; do echo "== $t threads"; $z run m/gpt-oss-20b-MXFP4.gguf --threads $t --max-tokens 150 --temperature 0 --json "$q" | show; done
+          echo "== without a scout or a sieve"; $z run m/gpt-oss-20b-MXFP4.gguf --no-sieve --max-tokens 150 --temperature 0 --json "$q" | show
+          sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 > /dev/null
+          echo "== profile"; $p record -o p.data -e cpu-clock -F 250 -g -- $z run m/gpt-oss-20b-MXFP4.gguf --max-tokens 250 --temperature 0 --json "$q" | show
+          $p report -i p.data --no-children -g none --percent-limit 0.6 --stdio 2> /dev/null | grep -v "^#" | grep . | cut -c1-170 | head -60
+          echo "== callers"; $p report -i p.data --no-children -g caller,0.5,callee --percent-limit 4 --stdio 2> /dev/null | grep -v "^#" | grep . | cut -c1-150 | head -120
