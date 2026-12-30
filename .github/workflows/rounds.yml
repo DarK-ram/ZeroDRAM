@@ -1,0 +1,34 @@
+# How often does our compressed Qwen4 go round in circles while it thinks? 190 requests in four ways, on GitHub's computers. No step gets a token or another secret.
+name: rounds
+on:
+  push:
+    branches: [rounds]
+permissions:
+  contents: read
+jobs:
+  speak:
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    runs-on: ${{ matrix.share < 9 && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 230
+    env:
+      ZERODRAM_FOLDER: ${{ github.workspace }}/models
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./build.sh python/zerodram
+      - run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"; free -g | sed -n 2p; df -h . | cat
+          time python/zerodram/zerodram get qwen4-35b
+          ls -l models
+      - run: python3 round/speak.py python/zerodram/zerodram models/qwen4-35b.zdram round/asks.jsonl spoken-${{ matrix.share }}.jsonl ${{ matrix.share }}/18 160
+      - if: always()
+        run: tail -c 600 spoken-*.log; gzip -9 spoken-*.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spoken-${{ matrix.share }}
+          path: spoken-*.jsonl.gz
