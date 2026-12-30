@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <new>
 #include <stdexcept>
 #include <sys/mman.h>
@@ -23,6 +24,9 @@ struct Map {
         void* m = mmap(nullptr, n, PROT_READ | PROT_WRITE, how(later), -1, 0);
         if (m == MAP_FAILED) throw std::bad_alloc();
         p = static_cast<uint8_t*>(m);
+#ifdef __linux__
+        if (getenv("ZD_HUGE") && n > (size_t(8) << 20)) madvise(p, n, MADV_HUGEPAGE);
+#endif
     }
 
     Map(Map&& o) noexcept : p(o.p), n(o.n) {

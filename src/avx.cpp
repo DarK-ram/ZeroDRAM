@@ -18,6 +18,9 @@
 #include <cstdlib>
 #endif
 
+#if !defined(__AVX512VNNI__) && !defined(__AVXVNNI__)
+size_t zd_far = std::getenv("ZD_FAR") ? size_t(std::atoi(std::getenv("ZD_FAR"))) : 0;
+#endif
 namespace zd {
 struct Kernels {
     const char* name;
@@ -32,6 +35,12 @@ extern const Kernels avx2, avxvnni, avx512;
 // Nothing in here is visible in other files, because these may run on a CPU without the instructions.
 namespace {
 constexpr int least(int a, int b) { return a < b ? a : b; }
+template <size_t N> inline void ahead(const uint8_t* p) { // the memory that is read next, before it is needed
+    if (const size_t far = zd_far) {
+        UNROLL
+        for (size_t i = 0; i < N; i += 64) __builtin_prefetch(p + far + i);
+    }
+}
 
 inline uint32_t word(const void* p) {
     uint32_t v;
@@ -247,6 +256,7 @@ template <class Way> void one(const Tree& t, int panel, const Row& x, int32_t* a
         for (int i = 0; i < n;) {
             V part[8] = {};
             const auto step = [&](int c) { // c blocks. The others get zeros.
+                ahead<W * S>(p + size_t(i) * S);
                 const uint8_t* q[W];
                 const int8_t *u[W], *r[W];
                 uint32_t some = 0;
@@ -339,6 +349,7 @@ template <class Way> void several(const Tree& t, int panel, int rows, const Row*
             alignas(64) uint8_t w[2][(SOME + W) * 128];
             const int c = least(SOME, n - b);
             for (int i = 0; i < c; i += W) {
+                ahead<W * S>(p + size_t(b + i) * S);
                 const uint8_t* q[W];
                 for (int j = 0; j < W; j++) q[j] = p + size_t(b + (i + j < c ? i + j : i)) * S;
                 V o[8], h[8];
@@ -501,6 +512,7 @@ void fours(const Tree& t, int panel, int rows, const Row* x, int32_t* acc) {
     const uint8_t* p = t.base + size_t(t.grid[panel]) * 16;
     V all[FEW][M] = {};
     for (int from = 0; from < t.k; from += Fours::INPUTS, p += Fours::BYTES) {
+        ahead<size_t(Fours::BYTES)>(p);
         V w[G][M], s[M];
         for (int g = 0; g < G; g++)
             for (int i = 0; i < H; i++) {

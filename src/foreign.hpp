@@ -8,17 +8,19 @@
 #include <cstring>
 #include <type_traits>
 
+#if !defined(__aarch64__)
+extern size_t zd_far;
+#endif
 namespace zd {
 namespace {
 namespace foreign {
 using F = float32x4_t;
-#ifndef VARIANT
-#define VARIANT 7
+#if defined(__AVX512VNNI__)
+constexpr bool POWERS_FAST = true;
+#else
+constexpr bool POWERS_FAST = false;
 #endif
-constexpr bool FAST = VARIANT & 1, NARROW = VARIANT & 2, CHAIN = VARIANT & 4;
-#ifndef FAR
-#define FAR 0
-#endif
+constexpr bool FAST = true, NARROW = true, CHAIN = true;
 constexpr size_t GROUP = 256; // so many weights at a time: a block of 256 or eight of 32
 constexpr size_t least(size_t a, size_t b) { return a < b ? a : b; }
 #define INLINE inline __attribute__((always_inline))
@@ -202,7 +204,7 @@ struct MXFP4 {
     alignas(16) static constexpr int8_t TABLE[16] = {0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12};
     static INLINE void open(const uint8_t* p, int n, float* by, float*) {
 #if !defined(__aarch64__)
-        if (FAST && n == 8) { // the same numbers without the table
+        if (POWERS_FAST && n == 8) { // the same numbers without the table
             __m128i a = _mm_cvtsi32_si128(p[0]), b = _mm_cvtsi32_si128(p[4 * BYTES]);
             a = _mm_insert_epi8(a, p[BYTES], 1), a = _mm_insert_epi8(a, p[2 * BYTES], 2), a = _mm_insert_epi8(a, p[3 * BYTES], 3);
             b = _mm_insert_epi8(b, p[5 * BYTES], 1), b = _mm_insert_epi8(b, p[6 * BYTES], 2), b = _mm_insert_epi8(b, p[7 * BYTES], 3);
@@ -458,9 +460,9 @@ template <class T, int N> void dots(const uint8_t* p, size_t k, const Fed* in, f
         const int n = int(least(GROUP, k - at) / 32);
         alignas(16) float by[8 * P], add[8 * P];
         if (n < 8) std::memset(by, 0, sizeof by), std::memset(add, 0, sizeof add);
-#if FAR
-        __builtin_prefetch(p + FAR), __builtin_prefetch(p + FAR + 64), __builtin_prefetch(p + FAR + 128);
-        if (GROUP / T::COUNT * T::BYTES > 200) __builtin_prefetch(p + FAR + 192), __builtin_prefetch(p + FAR + 256);
+#if !defined(__aarch64__)
+        if (const size_t far = zd_far)
+            for (size_t i = 0; i < GROUP / size_t(T::COUNT) * size_t(T::BYTES); i += 64) __builtin_prefetch(p + far + i);
 #endif
         T::open(p, n, by, add);
         F factor[N][2 * P];
