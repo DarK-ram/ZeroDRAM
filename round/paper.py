@@ -36,8 +36,9 @@ class Paper:
         """The table of the tokens: integers [D, columns], the scale and the token of every column. first: that of the input"""
         at, unit, _ = self.first if first else self.table; panels = self.vocab // 32; where = self.read(at, panels, '<u4').copy()
         q = np.empty((self.D, self.vocab), 'i2'); self.decode.weights(self.b.ctypes.data_as(ctypes.c_void_p), where.ctypes.data_as(ctypes.c_void_p), panels, self.D, q.ctypes.data_as(ctypes.c_void_p))
-        side = np.stack([np.frombuffer(self.b[int(w) * 16 - 256:int(w) * 16], '<u2') for w in where]).reshape(panels, 4, 32)
-        return q, side[:, 1].ravel().view('<f2').astype('f4') * np.float32(unit), (side[:, 2].astype('i8') | side[:, 3].astype('i8') << 16).ravel()
+        n = 4 if first or self.vocab > 65536 else 3  # small tables have tokens of 16 bits
+        side = np.stack([np.frombuffer(self.b[int(w) * 16 - 64 * n:int(w) * 16], '<u2') for w in where]).reshape(panels, n, 32); token = side[:, 2].astype('i8')
+        return q, side[:, 1].ravel().view('<f2').astype('f4') * np.float32(unit), (token | side[:, 3].astype('i8') << 16 if n == 4 else token).ravel()
 
     def shape(self, i):
         """Inputs and outputs of the eight matrices of a layer"""
