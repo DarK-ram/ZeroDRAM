@@ -1,0 +1,46 @@
+# The words of six languages, counted in public web texts (FineWeb and FineWeb-2, ODC-By), for the spelling of the answers.
+name: words
+on:
+  push:
+    branches: [words]
+permissions:
+  contents: read
+jobs:
+  count:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lang: it, files: "fineweb-2/resolve/main/data/ita_Latn/train/000_00000.parquet"}
+          - {lang: fr, files: "fineweb-2/resolve/main/data/fra_Latn/train/000_00000.parquet"}
+          - {lang: de, files: "fineweb-2/resolve/main/data/deu_Latn/train/000_00000.parquet"}
+          - {lang: es, files: "fineweb-2/resolve/main/data/spa_Latn/train/000_00000.parquet"}
+          - {lang: pt, files: "fineweb-2/resolve/main/data/por_Latn/train/000_00000.parquet"}
+          - {lang: en, files: "fineweb/resolve/main/sample/10BT/000_00000.parquet fineweb/resolve/main/sample/10BT/001_00000.parquet"}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -q --break-system-packages pyarrow
+      - name: Texts
+        run: |
+          df -h / /mnt | cat
+          sudo mkdir -p /mnt/w && sudo chown "$USER" /mnt/w
+          n=0
+          for f in ${{ matrix.files }}; do curl -sSfL --retry 5 -o /mnt/w/$((n++)).parquet "https://huggingface.co/datasets/HuggingFaceFW/$f" & done
+          wait
+          ls -la /mnt/w
+      - name: Count
+        working-directory: words
+        run: |
+          g++ -O2 -std=c++20 -shared -fPIC count.cpp -o count.so
+          python3 count.py ${{ matrix.lang }}.tsv 8 1500 /mnt/w/*.parquet
+          head -3 ${{ matrix.lang }}.tsv
+          gzip -9 ${{ matrix.lang }}.tsv
+          ls -la
+      - uses: actions/upload-artifact@v7
+        with:
+          name: words-${{ matrix.lang }}
+          path: words/${{ matrix.lang }}.tsv.gz
