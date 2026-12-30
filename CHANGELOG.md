@@ -220,7 +220,7 @@ format with a message.
 * **Files that are longer than the conversation.** With every question go the passages that have most to do with it, and the page shows which
   ones. The model proposes more words to look for, also in the language of the file.
 * **Answers read aloud** with the voices of the computer, and the address for other programs in the panel of the engine.
-* **The models are on [Hugging Face](https://huggingface.co/dgjy)**, ready to use: Qwen4 35B, DeepSeek V4 Flash, Qwen3 30B, DeepSeek R1 8B,
+* **The models are on [Hugging Face](https://huggingface.co/zerodram)**, ready to use: Qwen4 35B, DeepSeek V4 Flash, Qwen3 30B, DeepSeek R1 8B,
   Nemotron Cascade 8B and SmolLM2.
 * The library knows two more kinds of large files. Format 8 is for the layers of DeepSeek V4: short keys that are values at the same time,
   groups of older tokens, an index that chooses among them, four mixed states, and experts by table. Format 9 is for those of Qwen4:
