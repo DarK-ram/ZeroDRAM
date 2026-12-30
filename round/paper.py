@@ -42,7 +42,7 @@ class Paper:
     def shape(self, i):
         """Inputs and outputs of the eight matrices of a layer"""
         D, four, inner = self.D, B * self.D, -(-(self.rank + B) // 32) * 32; pad = lambda x: -(-x // 32) * 32
-        wide = pad((2 * self.H + 2 * self.kv) * self.HD + (self.asks + 1) * UNIT) if self.looks[i] else pad((2 * self.KH + 2 * self.VH) * UNIT + 2 * self.VH)
+        wide = pad((2 * self.H + 2 * self.kv) * self.HD + (self.asks + 1) * UNIT) if self.looks[i] else (2 * self.KH + 2 * self.VH) * UNIT + 2 * pad(self.VH)
         out = self.H * self.HD if self.looks[i] else self.VH * UNIT
         return [(self.grams * self.size, 5 * D), (four, inner), (self.rank, four), (D, wide), (out, D), (four, inner), (self.rank, four), (D, pad(self.E + 1))]
 

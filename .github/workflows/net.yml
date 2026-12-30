@@ -1,4 +1,4 @@
-# The network of our file in PyTorch against the engine, before anything is trained with it. No step gets a token or another secret.
+# The network of our file in PyTorch and its gradients, before anything is trained with it. No step gets a token or another secret.
 name: net
 on:
   push:
@@ -8,13 +8,12 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: python3 -m pip install -q --break-system-packages numpy torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
       - run: |
-          curl -sSfL --retry 5 -o /tmp/qwen4.zdram https://huggingface.co/zerodram/Qwen4-35B-A3B-ZeroDRAM/resolve/main/qwen4-35b.zdram; ls -l /tmp/qwen4.zdram
           g++ -O3 -march=native -std=c++20 -shared -fPIC -fopenmp round/decode.cpp -o round/decode.so
-          python3 round/check_net.py /tmp/qwen4.zdram 12
+          python3 -W ignore round/test_net.py
