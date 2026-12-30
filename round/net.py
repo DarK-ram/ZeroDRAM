@@ -196,12 +196,12 @@ class Words:
 
     def score(self, h): x, c = sized(h, 256); return (x @ self.q).to(real) * c * self.s
 
-    def loss(self, h, ids, p, weight, some=512, grad=True):
+    def loss(self, h, ids, p, weight, some=512, grad=True, mark=None):
         """How far the shares of the next words are from those of a teacher, who gives p [n, k] to the words ids [n, k], and the rest to all others. A single word with p = 1: the usual loss. Returns the
-        loss of every token and, times weight, the gradient for h"""
-        out, back = [], []
+        loss of every token and, times weight, the gradient for h. seen: the share of the word `mark` after every token"""
+        out, back, seen = [], [], []
         for a in range(0, len(h), some):
-            x, at, t = h[a:a + some], self.column[ids[a:a + some]], p[a:a + some].to(real); y = self.score(x); y -= y.logsumexp(-1, keepdim=True); top = y.gather(1, at); q = y.exp_(); q.scatter_(1, at, 0.); rest = (1 - t.sum(1)).clamp(min=0); other = q.sum(1).clamp(min=1e-20)
+            x, at, t = h[a:a + some], self.column[ids[a:a + some]], p[a:a + some].to(real); y = self.score(x); y -= y.logsumexp(-1, keepdim=True); top = y.gather(1, at); q = y.exp_(); seen += [q[:, self.column[mark]].clone()] if mark is not None else []; q.scatter_(1, at, 0.); rest = (1 - t.sum(1)).clamp(min=0); other = q.sum(1).clamp(min=1e-20)
             out.append((torch.xlogy(t, t) - t * top).sum(1) + torch.xlogy(rest, rest) - rest * other.log())
             if grad: q *= (1 - rest / other)[:, None]; q.scatter_(1, at, top.exp() - t); g, c = sized(q * (weight[a:a + some, None] * self.s), 4); back.append((g @ self.q.T).to(real) * c)
-        return torch.cat(out), torch.cat(back) if grad else None
+        self.seen = torch.cat(seen) if seen else None; return torch.cat(out), torch.cat(back) if grad else None

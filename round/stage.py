@@ -71,15 +71,15 @@ class Stage:
             G = torch.cat(back)
         return G
 
-    def finish(self, H, ids, p, weight, grad=True):
+    def finish(self, H, ids, p, weight, grad=True, mark=None):
         """The loss of every token (see net.Words.loss) and the gradient for the states. weight: of every token; it should add up to 1"""
-        loss, back = [], []
+        loss, back, seen = [], [], []
         for c in torch.arange(len(H), device=self.dev).split(2048):
             c = slice(int(c[0]), int(c[-1]) + 1); h = H[c].detach().requires_grad_()
             with torch.enable_grad(): x = self.end(h)
-            l, g = self.words.loss(x.detach(), ids[c], p[c], weight[c], grad=grad); loss.append(l)
+            l, g = self.words.loss(x.detach(), ids[c], p[c], weight[c], grad=grad, mark=mark); loss.append(l); seen.append(self.words.seen)
             if grad: x.backward(g); back.append(h.grad)
-        return torch.cat(loss), torch.cat(back) if grad else None
+        self.seen = torch.cat(seen) if mark is not None else None; return torch.cat(loss), torch.cat(back) if grad else None
 
 
 class Adam:

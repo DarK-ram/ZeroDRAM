@@ -20,6 +20,7 @@ class Paper:
         self.gram, self.book, self.prime, self.stop, *self.factor = struct.unpack_from('<7q', top, at); at += 56
         self.last = [struct.unpack_from('<q2f', top, at + 16 * i) for i in range(2)]; self.front, = struct.unpack_from('<q', top, at + 32)
         self.looks, self.VH = [a >> i & 1 if i < 64 else c >> i - 64 & 1 for i in range(self.L)], self.KH * self.twins
+        n = 128 + self.positions // 128; theta = np.rint(np.arctan2(*(float(self.read(a, n * 32, '<f4')[48]) for a in (h[21], h[20]))) ** -2); self.theta = theta  # the 17th of 32 speeds is theta ** -.5
         self.layers = [struct.unpack(LAYER, bytes(b[self.layer + i * struct.calcsize(LAYER):][:struct.calcsize(LAYER)])) for i in range(self.L)]
         self.entry = np.frombuffer(b[self.expert:self.expert + 16 * self.L * (self.E + 1)], [('at', '<i8'), ('bytes', '<u4'), ('check', '<u4')])
 
