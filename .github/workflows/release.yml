@@ -68,6 +68,7 @@ jobs:
         shell: msys2 {0}
       - run: ./made/ZeroDRAM/terminal/zerodram.exe version && Compress-Archive made/ZeroDRAM ZeroDRAM-windows.zip
       - run: ./tests/windows/window.ps1 made/ZeroDRAM
+      - run: ./tests/windows/install.ps1 ZeroDRAM-windows.zip
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: ZeroDRAM-windows.zip
@@ -75,3 +76,15 @@ jobs:
         with:
           name: windows
           path: ZeroDRAM-windows.zip
+  scan: # Microsoft Defender looks at the package, on a Windows for everybody, as those for servers leave out most of it
+    needs: windows
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+      - run: |
+          Expand-Archive ZeroDRAM-windows.zip made
+          ./tests/windows/scan.ps1 ZeroDRAM-windows.zip made/ZeroDRAM/ZeroDRAM.exe made/ZeroDRAM/terminal/zerodram.exe made/ZeroDRAM/terminal/zerodram-reader.exe
