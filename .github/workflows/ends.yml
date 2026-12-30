@@ -1,0 +1,33 @@
+name: ends
+on:
+  push:
+    branches: [ends]
+permissions:
+  contents: read
+jobs:
+  ends:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [before, now]
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy jinja2
+      - if: matrix.engine == 'before'
+        run: git checkout 7ad39ab -- src/guest.cpp
+      - run: ./build.sh
+      - run: |
+          set +e
+          sysctl -n machdep.cpu.brand_string hw.pagesize
+          for t in Models.test_end_of_the_file Models.test_damaged Models Strips Choice; do
+            echo "== $t"; PYTHONPATH=../python python -X faulthandler -m unittest test_guest.$t 2>&1 | tail -25; echo "end ${PIPESTATUS[0]}"
+          done
+        working-directory: tests
