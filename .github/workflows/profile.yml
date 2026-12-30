@@ -10,8 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4]
-        what: [own, gguf]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -19,14 +18,14 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          grep -m1 "model name" /proc/cpuinfo; cat /sys/kernel/mm/transparent_hugepage/enabled; free -m | head -2
-          mkdir m
-          if [ ${{ matrix.what }} = own ]; then u=https://huggingface.co/zerodram/gpt-oss-20b-ZeroDRAM/resolve/main/gpt-oss-20b-fast.zdram; else u=https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf; fi
+          grep -m1 "model name" /proc/cpuinfo; grep -q "9V45\|7763" /proc/cpuinfo || exit 0
+          mkdir m; u=https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf
           curl -sSfL --retry 5 -o m/${u##*/} $u &
           CXX=clang++ ./build.sh build; wait; ls -l m
       - run: |
           set +e +o pipefail
+          grep -q "9V45\|7763" /proc/cpuinfo || exit 0
           f=$(ls m/*); q='Explain in detail how a steam engine works, and who invented it.'
-          show() { python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print("speed", sys.argv[1:], round(d["tokens_per_second"], 2), "first", round(d["first_ms"]), "passes", d["passes"], "GB", round(d["process_peak"] / 1e9, 2), hash(d.get("text", "")) % 1000 if 0 else d.get("text", "")[-60:].replace("\n", " "))' "$@"; }
+          show() { python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print("speed", sys.argv[1:], round(d["tokens_per_second"], 2), "first", round(d["first_ms"]), "passes", d["passes"])' "$@"; }
           cat $f > /dev/null
-          for r in 1 2; do for s in 0 1024 2048 4096 8192; do ZD_FAR=$s build/zerodram run $f --max-tokens 160 --temperature 0 --json "$q" 2> /dev/null | show far $s; done; ZD_HUGE=1 ZD_FAR=0 build/zerodram run $f --max-tokens 160 --temperature 0 --json "$q" 2> /dev/null | show huge 0; ZD_HUGE=1 ZD_FAR=2048 build/zerodram run $f --max-tokens 160 --temperature 0 --json "$q" 2> /dev/null | show huge 2048; done
+          for r in 1 2 3; do for s in 0 2048 4096; do ZD_FAR=$s build/zerodram run $f --max-tokens 160 --temperature 0 --json "$q" 2> /dev/null | show far $s; done; done
