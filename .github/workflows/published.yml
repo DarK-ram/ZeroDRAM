@@ -1,0 +1,55 @@
+# The published files on fresh computers, opened as somebody does who has just loaded them. No step gets a token or another secret.
+name: published
+on:
+  push:
+    branches: [published]
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: ./try/windows.ps1
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: shots
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash try/mac.sh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: shots
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash try/linux.sh
