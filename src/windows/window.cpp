@@ -164,6 +164,7 @@ void show(const std::string& page) {
         mark("COM is ready");
         Icon icon;
         mark("the icon is there");
+        Icon::wait(4000); // for a picture
         if (const HANDLE browser = start(page)) {
             mark("the browser has been started");
             Windows w;
