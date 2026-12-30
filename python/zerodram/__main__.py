@@ -5,7 +5,8 @@
   compress SOURCE OUT.zdram --samples ROWS.npy
                                        compact file: smaller, not identical. SOURCE: .gguf (Q8_0, F16, F32) or .onnx
   repack   MODEL.zdram OUT.zdram       the same compact or large file in the other storage, every number unchanged
-  guesses  MODEL.zdram OUT.zdram       adds a table of likely next tokens: more tokens per pass, the same answers"""
+  guesses  MODEL.zdram OUT.zdram       adds a table of likely next tokens: more tokens per pass, the same answers
+  check    FOLDER                      checks original weights before anything reads them: safetensors only"""
 import argparse
 import json
 import struct
@@ -107,6 +108,16 @@ def guesses(args):
     print(json.dumps(dict(bytes=size, table=len(section), text_tokens=words)))
 
 
+def check(args):
+    from .weights import Refused, folder
+    try:
+        found = folder(args.folder, most=args.most * 1e9 if args.most else None)
+    except Refused as e:
+        raise SystemExit(f'refused: {e}')
+    c = found.pop('config')
+    print(json.dumps(dict(family=c['model_type'], layers=c['num_hidden_layers'], **found)))
+
+
 def main():
     p = argparse.ArgumentParser('python -m zerodram', description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -124,6 +135,8 @@ def main():
     b = command(compress, 'compact file', 'source', 'out')
     r = command(repack, 'other storage of a compact or large file', 'model', 'out')
     g = command(guesses, 'table of likely next tokens', 'model', 'out')
+    c = command(check, 'checks a folder of original weights', 'folder')
+    c.add_argument('--most', type=float, help='largest size of the weights, GB')
     for q in (a, b, r):
         q.add_argument('--plain', action='store_true', help='larger and faster storage instead of the coded one')
     for q in (a, b):
