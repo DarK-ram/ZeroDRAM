@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
-        model: [gpt-oss]
+        model: [gpt-oss, qwen4]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 200
     env:
