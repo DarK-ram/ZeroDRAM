@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: window
+  group: window-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   build:
