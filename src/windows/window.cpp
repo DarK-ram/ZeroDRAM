@@ -10,6 +10,20 @@
 namespace zd {
 using windows::wide;
 
+void mark(const char* what) { // only for a measurement
+    FILETIME a, b, c, d, now;
+    GetProcessTimes(GetCurrentProcess(), &a, &b, &c, &d);
+    GetSystemTimeAsFileTime(&now);
+    const auto n = [](FILETIME f) { return (uint64_t(f.dwHighDateTime) << 32 | f.dwLowDateTime) / 10000; };
+    char text[200], file[MAX_PATH];
+    const int size = wsprintfA(text, "%6u ms  %s\n", unsigned(n(now) - n(a)), what);
+    ExpandEnvironmentStringsA("%TEMP%\\marks.txt", file, MAX_PATH);
+    const HANDLE h = CreateFileA(file, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, 0, nullptr);
+    DWORD done;
+    WriteFile(h, text, DWORD(size), &done, nullptr);
+    CloseHandle(h);
+}
+
 static bool italian() { return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_ITALIAN; }
 
 static void say(const wchar_t* en, const wchar_t* it, UINT icon) {
@@ -20,6 +34,7 @@ void alert(const std::string& why) { MessageBoxW(nullptr, wide(why).c_str(), L"Z
 
 // Everything else needs these instructions, and would end without a word. So this comes before all other things that happen before main().
 __attribute__((constructor(101))) static void instructions() {
+    mark("---- the process begins");
     __builtin_cpu_init();
     if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2")) return;
     static const char EN[] = "ZeroDRAM needs a processor with the instructions AVX2 (Intel Core from 2013, AMD from 2015). This one does not have them.\n",
@@ -144,16 +159,20 @@ void when_closed(void (*f)()) { end = f; }
 
 void show(const std::string& page) {
     std::thread([page] {
+        mark("show");
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); // some browsers are started that way
+        mark("COM is ready");
         Icon icon;
+        mark("the icon is there");
         if (const HANDLE browser = start(page)) {
+            mark("the browser has been started");
             Windows w;
             w.process = GetProcessId(browser);
             bool seen = false;
             for (int i = 0, gone = 0; seen || i < 300; i++, Icon::wait(200)) {
                 if (w.process && WaitForSingleObject(browser, 0) == WAIT_OBJECT_0) w.process = 0;
                 w.look();
-                if (!w.all.empty()) seen = true, icon.hide();
+                if (!w.all.empty()) { if (!seen) mark("the window is there"); seen = true, icon.hide(); }
                 gone = w.all.empty() ? gone + 1 : 0;
                 if (seen && gone > 4) return end();
             }
@@ -179,7 +198,8 @@ bool alone(int port, const std::string& page) {
         }
         if (i > (port_in_use(port) ? 50 : 300)) break; // its page is somewhere else, or it hangs
     }
-    if (!port_in_use(port)) return true;
+    mark("the only one");
+    if (!port_in_use(port)) return mark("the port is free"), true;
     if (const HANDLE browser = start(page)) CloseHandle(browser);
     else ShellExecuteW(nullptr, L"open", wide(page).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     return false;

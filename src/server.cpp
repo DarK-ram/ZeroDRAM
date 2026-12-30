@@ -1145,6 +1145,9 @@ void serve(std::unique_ptr<Host> host, const Settings& settings, const Site& sit
     fcntl(door.n, F_SETFD, FD_CLOEXEC); // not for the programs that are started here
     setsockopt(door.n, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
     need(!bind(door.n, list->ai_addr, list->ai_addrlen) && !listen(door.n, 64), "the address is in use or not allowed");
+#if defined(_WIN32)
+    mark("listening");
+#endif
     if (!site.page.empty()) {
 #if defined(__APPLE__)
         launch({"open", site.page});

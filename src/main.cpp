@@ -776,7 +776,13 @@ int server(Arguments& a) {
         const size_t slash = path.rfind('/');
         folder = slash == path.npos ? "." : slash ? path.substr(0, slash) : "/";
     }
+#if defined(_WIN32)
+    mark("folder known");
+#endif
     Library library(folder);
+#if defined(_WIN32)
+    mark("library");
+#endif
     if (!path.empty()) {
         const int64_t asked = a.settings.memory;
         h = std::make_unique<Host>(a.settings, a.settings.limits.sessions);
@@ -808,9 +814,10 @@ int main(int n, char** v) {
     // With a double click it does what the app does on a Mac.
     static const char* const app[] = {"zerodram", "serve", "--open", "--port", "47381", "--readings", "12000"};
     static const char* const page = "http://127.0.0.1:47381";
-    if (prepare_window(); windowed() || (n < 2 && own_window())) {
+    if (mark("main"), prepare_window(); windowed() || (n < 2 && own_window())) {
         if (windowed() && !alone(47381, page)) return 0;
         if (port_in_use(47381)) return browse(page), 0; // it runs already
+        mark("asked about the port again");
         when_closed([] { stopped = true; });
         n = int(std::size(app));
         v = const_cast<char**>(app);

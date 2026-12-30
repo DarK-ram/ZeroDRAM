@@ -128,6 +128,7 @@ void prepare_window(); // it shows colours, and letters of all languages
 bool port_in_use(int port);  // does a program of this computer listen there?
 
 // window.cpp
+void mark(const char* what);
 bool windowed();                               // is this ZeroDRAM.exe, the program without a window of text?
 bool alone(int port, const std::string& page); // is it the only one? If not, the window of the other one comes to the front
 void show(const std::string& page);            // the chat, in a window of its own
