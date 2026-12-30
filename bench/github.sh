@@ -1,5 +1,8 @@
 #!/bin/bash
-# What .github/workflows/measure.yml does on every computer. github.sh get | measure
+# Large models with this program and with llama.cpp: what .github/workflows/measure.yml does on every computer.
+#
+#   github.sh get | measure
+#
 # MODEL: qwen4 or gpt-oss. LLAMA: a build of llama.cpp. QWEN: a GGUF file in two parts on huggingface.co, OWNER/NAME:BEGIN
 set -e
 cd "$(dirname "$0")/.."
