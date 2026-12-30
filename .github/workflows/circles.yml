@@ -1,0 +1,34 @@
+# How often does the original Qwen4-35B-A3B go round in circles? A count in a public collection of its answers. No step gets a token or another secret.
+name: circles
+on:
+  push:
+    branches: [circles]
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -q --break-system-packages pyarrow numpy
+      - name: Answers
+        run: |
+          df -h / | cat; mkdir -p /tmp/w
+          base=https://huggingface.co/datasets/shisuiki/Qwen4-35B-A3B-Traces/resolve/main/data
+          python3 - <<'P' > /tmp/names
+          import json, urllib.request
+          j = json.loads(urllib.request.urlopen('https://huggingface.co/api/datasets/shisuiki/Qwen4-35B-A3B-Traces').read())
+          print('\n'.join(x['rfilename'].split('/')[-1] for x in j['siblings'] if x['rfilename'].endswith('.parquet')))
+          P
+          xargs -P 8 -I{} curl -sSfL --retry 5 -o /tmp/w/{} $base/{} < /tmp/names; ls /tmp/w | wc -l; du -sh /tmp/w
+      - name: Count
+        run: |
+          g++ -O2 -std=c++20 -fopenmp -shared -fPIC circles/ring.cpp -o circles/ring.so
+          python3 circles/count.py rows.csv /tmp/w/*.parquet; gzip -9 rows.csv; ls -la rows.csv.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rows
+          path: rows.csv.gz
